@@ -2,21 +2,13 @@
 import * as duckdb from "https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm";
 import * as Plot from "https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.17/+esm";
 
-const DATA_URL = "https://raw.githubusercontent.com/owid/co2-data/master/owid-co2-data.csv";
+const DATA_URL = "https://ourworldindata.org/grapher/annual-temperature-anomalies.csv?v=1&csvType=full&useColumnShortNames=true";
 
 const country = document.querySelector("#country");
-const measure = document.querySelector("#measure");
 const start = document.querySelector("#start");
 const startLabel = document.querySelector("#start-label");
 const chart = document.querySelector("#chart");
 const caption = document.querySelector("#caption");
-
-const units = {
-  co2: "million tonnes per year",
-  co2_per_capita: "tonnes per person per year",
-  share_global_co2: "percent of the global total",
-  cumulative_co2: "million tonnes since 1750",
-};
 
 let con;
 
@@ -46,17 +38,16 @@ async function load() {
   await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
   con = await db.connect();
 
-  // Rows without an ISO code are regions such as "World" or "Europe".
+  // Load temperature anomalies: entity (country), year, annual_temperature_anomaly
   await con.query(`
-    CREATE TABLE emissions AS
-    SELECT country, year::INTEGER AS year, co2, co2_per_capita, share_global_co2, cumulative_co2
+    CREATE TABLE temps AS
+SELECT entity AS country, year::INTEGER AS year, temperature_anomaly AS anomaly
     FROM read_csv('${DATA_URL}')
-    WHERE iso_code IS NOT NULL AND NOT starts_with(iso_code, 'OWID')
-  `);
+WHERE temperature_anomaly IS NOT NULL  `);
 
-  const countries = await query("SELECT DISTINCT country FROM emissions ORDER BY country");
+  const countries = await query("SELECT DISTINCT country FROM temps ORDER BY country");
   country.replaceChildren(...countries.map((row) => new Option(row.country, row.country)));
-  country.value = "United States";
+  country.value = "World";
 }
 
 // Each time a control changes, query the data again and redraw the chart.
@@ -64,16 +55,15 @@ async function update() {
   startLabel.value = start.value;
   const name = country.value.replaceAll("'", "''");
   const rows = await query(`
-    SELECT year, ${measure.value} AS value
-    FROM emissions
-    WHERE country = '${name}' AND year >= ${start.value} AND value IS NOT NULL
+    SELECT year, anomaly AS value
+    FROM temps
+    WHERE country = '${name}' AND year >= ${start.value} AND anomaly IS NOT NULL
     ORDER BY year
   `);
 
-  const label = measure.selectedOptions[0].text.toLowerCase();
   if (rows.length === 0) {
-    message(`There are no data on ${label} for ${country.value} from ${start.value} onward.`);
-    caption.textContent = "Try another country, measure or first year.";
+    message(`There are no temperature anomaly data for ${country.value} from ${start.value} onward.`);
+    caption.textContent = "Try another country or first year.";
     return;
   }
 
@@ -83,11 +73,14 @@ async function update() {
       height: 360,
       marginLeft: 60,
       x: { label: "Year", tickFormat: "d" },
-      y: { label: units[measure.value], grid: true },
-      marks: [Plot.lineY(rows, { x: "year", y: "value", tip: true })],
+      y: { label: "Temperature anomaly (°C)", grid: true },
+      marks: [
+        Plot.ruleY([0], { stroke: "currentColor", strokeOpacity: 0.3, strokeDasharray: "4 4" }),
+        Plot.lineY(rows, { x: "year", y: "value", tip: true, stroke: "steelblue" }),
+      ],
     })
   );
-  caption.textContent = `The line shows ${label} for ${country.value} from ${start.value} onward.`;
+  caption.textContent = `Annual temperature anomaly for ${country.value} from ${start.value} onward, relative to the 1991–2020 average.`;
 }
 
 try {

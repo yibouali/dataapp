@@ -59,6 +59,8 @@ figure {
 #chart svg {
   max-width: 100%;
   height: auto;
+  /* Plot sets this to white on the SVG; make the tooltip follow the page theme. */
+  --plot-background: var(--background);
 }
 
 figcaption,
