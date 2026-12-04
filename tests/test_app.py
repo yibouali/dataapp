@@ -38,12 +38,19 @@ def app(page, url):
 
 
 def test_chart_draws(app):
-    expect(app.locator("#caption")).to_contain_text("United States")
+    expect(app.locator("#caption")).to_contain_text("World")
 
 
 def test_controls_redraw_chart(app):
-    app.select_option("#country", "India")
-    expect(app.locator("#caption")).to_contain_text("India")
+    app.select_option("#country", "China")
+    expect(app.locator("#caption")).to_contain_text("China")
+
+
+def test_start_year_redraws_chart(app):
+    app.locator("#start").evaluate(
+        "(el) => { el.value = '2000'; el.dispatchEvent(new Event('input', { bubbles: true })); }"
+    )
+    expect(app.locator("#caption")).to_contain_text("from 2000")
 
 
 def test_fits_a_phone_screen(app):
@@ -53,13 +60,26 @@ def test_fits_a_phone_screen(app):
 
 
 def test_says_when_a_choice_has_no_data(app):
-    # Monaco has no emissions data in the Our World in Data file.
-    app.select_option("#country", "Monaco")
+    # Inject a name with no rows so the app's no-data path is exercised.
+    app.evaluate(
+        """() => {
+          const select = document.querySelector('#country');
+          select.add(new Option('Monaco', 'Monaco'));
+          select.value = 'Monaco';
+          select.dispatchEvent(new Event('input', { bubbles: true }));
+        }"""
+    )
     expect(app.locator("#status")).to_contain_text("no data")
     expect(app.locator("#chart svg")).to_have_count(0)
 
 
+def test_keyboard_changes_the_chart(app):
+    app.locator("#start").focus()
+    app.keyboard.press("ArrowRight")
+    expect(app.locator("#caption")).to_contain_text("from 1941")
+
+
 def test_says_when_the_data_cannot_load(page, url):
-    page.route("https://raw.githubusercontent.com/**", lambda route: route.abort())
+    page.route("https://ourworldindata.org/**", lambda route: route.abort())
     page.goto(url)
     expect(page.get_by_role("alert")).to_contain_text("could not be loaded", timeout=60_000)
