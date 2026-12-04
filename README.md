@@ -4,11 +4,16 @@
 
 ## Team Members
 
-🦸
-🦹
+🦸 Yassin Bouali
+🦹 Charles Jones
 
-<!-- Replace with a link to your published app. -->
-🌐 App: <https://espm-157.github.io/app-template/>
+🌐 App: <https://yibouali.github.io/dataapp/>
+
+This app lets a reader choose a country and a starting year and see that
+country's annual temperature anomaly from 1940 onward, relative to the
+1991–2020 average. The data come from Our World in Data's processing of
+Copernicus ERA5. Use the country dropdown and the First year slider; the chart
+and caption update each time.
 
 ## 🎓 Learning Objectives
 
@@ -134,3 +139,9 @@ one in `web/`. A GitHub Pages site is public even when its repository is private
 ## Links
 
 [🌐 Course Website](https://espm-157.carlboettiger.info/)
+
+## AI use
+
+We used Claude Code (Anthropic) to help draft the app, tests, and documentation.
+We reviewed the code, ran the tests, and checked the app in a browser, and we
+take responsibility for the result.
