@@ -69,7 +69,7 @@ def test_says_when_a_choice_has_no_data(app):
           select.dispatchEvent(new Event('input', { bubbles: true }));
         }"""
     )
-    expect(app.locator("#status")).to_contain_text("no data")
+    expect(app.locator("#status")).to_contain_text("no temperature anomaly data")
     expect(app.locator("#chart svg")).to_have_count(0)
 
 
